@@ -94,6 +94,10 @@ aws:
 google:
   client-id: ${GOOGLE_CLIENT_ID:}
 
+firebase:
+  credentials-json: ${FIREBASE_CREDENTIALS_JSON:}
+  credentials-path: ${FIREBASE_CREDENTIALS_PATH:}
+
 ghtk:
   api:
     base-url: ${GHTK_BASE_URL:https://services.giaohangtietkiem.vn}

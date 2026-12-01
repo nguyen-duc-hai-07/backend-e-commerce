@@ -3,6 +3,7 @@ package org.oplearn.project.facade.impl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.oplearn.project.dto.request.NotificationRequest;
+import org.oplearn.project.dto.request.PushTokenRequest;
 import org.oplearn.project.dto.response.NotificationResponse;
 import org.oplearn.project.entity.Notification;
 import org.oplearn.project.entity.User;
@@ -11,6 +12,7 @@ import org.oplearn.project.facade.NotificationFacadeService;
 import org.oplearn.project.repository.NotificationRepository;
 import org.oplearn.project.security.SecurityHelper;
 import org.oplearn.project.service.NotificationService;
+import org.oplearn.project.service.WebPushService;
 import org.oplearn.project.websocket.EchoWebSocketHandler;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -27,6 +29,7 @@ public class NotificationFacadeServiceImpl implements NotificationFacadeService 
   private final NotificationService notificationService;
   private final SecurityHelper securityHelper;
   private final EchoWebSocketHandler echoWebSocketHandler;
+  private final WebPushService webPushService;
 
   @Override
   @Transactional
@@ -40,6 +43,7 @@ public class NotificationFacadeServiceImpl implements NotificationFacadeService 
     Map<String, Object> payload = Map.of("notification", response);
 
     echoWebSocketHandler.broadcast("RECEIVE_NOTIFICATION", payload);
+    webPushService.broadcast(response);
 
     return response;
   }
@@ -103,5 +107,17 @@ public class NotificationFacadeServiceImpl implements NotificationFacadeService 
     User currentUser = securityHelper.currentUser();
 
     return notificationService.getUnreadCount(currentUser.getId());
+  }
+
+  @Override
+  public void registerPushToken(PushTokenRequest request, String userAgent) {
+    User currentUser = securityHelper.currentUser();
+    webPushService.registerToken(currentUser.getId(), request.getToken(), request.getPlatform(), userAgent);
+  }
+
+  @Override
+  public void removePushToken(PushTokenRequest request) {
+    User currentUser = securityHelper.currentUser();
+    webPushService.removeToken(currentUser.getId(), request.getToken());
   }
 }

@@ -1,9 +1,11 @@
 package org.oplearn.project.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.oplearn.project.dto.request.NotificationRequest;
+import org.oplearn.project.dto.request.PushTokenRequest;
 import org.oplearn.project.dto.response.NotificationResponse;
 import org.oplearn.project.dto.response.PageResponse;
 import org.oplearn.project.dto.response.ResponseGeneral;
@@ -65,5 +67,22 @@ public class NotificationController {
   public ResponseGeneral<Integer> markAllAsRead() {
     log.info("(markAllAsRead)");
     return ResponseGeneral.ofSuccess(SUCCESS_MESSAGE, facade.markAllAsRead());
+  }
+
+  @PostMapping("/push-token")
+  public ResponseGeneral<Void> registerPushToken(
+      @Valid @RequestBody PushTokenRequest request,
+      HttpServletRequest httpServletRequest
+  ) {
+    log.info("(registerPushToken)");
+    facade.registerPushToken(request, httpServletRequest.getHeader("User-Agent"));
+    return ResponseGeneral.ofSuccess(SUCCESS_MESSAGE, null);
+  }
+
+  @DeleteMapping("/push-token")
+  public ResponseGeneral<Void> removePushToken(@Valid @RequestBody PushTokenRequest request) {
+    log.info("(removePushToken)");
+    facade.removePushToken(request);
+    return ResponseGeneral.ofSuccess(SUCCESS_MESSAGE, null);
   }
 }

@@ -12,6 +12,16 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 public class OpLearnApplication {
 
   public static void main(String[] args) {
+    // On Windows with SSL-scanning antivirus (e.g. Avast Mail Shield), trust the Windows Root CA store
+    // so outbound SMTP/HTTPS TLS certificates installed by local security software are validated properly.
+    String os = System.getProperty("os.name", "").toLowerCase();
+    if (os.contains("win")
+        && System.getProperty("javax.net.ssl.trustStore") == null
+        && System.getProperty("javax.net.ssl.trustStoreType") == null) {
+      System.setProperty("javax.net.ssl.trustStoreType", "Windows-ROOT");
+      System.setProperty("javax.net.ssl.trustStoreProvider", "SunMSCAPI");
+    }
+
     SpringApplication.run(OpLearnApplication.class, args);
   }
 

@@ -119,6 +119,10 @@ public class ProductServiceImpl implements ProductService {
       request.getCategoryId(), request.getPage(), request.getSize(), request.getSortBy(), request.getDirection()
     );
 
+    if (StringUtils.hasText(request.getKeyword())) {
+      return search(request);
+    }
+
     if (request.getCategoryId() == null) {
       request = new ProductFilterRequest();
     }
@@ -128,17 +132,15 @@ public class ProductServiceImpl implements ProductService {
       ? Math.min(request.getSize(), OpLearnConstants.VariableConstant.MAX_PAGE_SIZE)
       : Integer.parseInt(OpLearnConstants.VariableConstant.SIZE_DEFAULT);
 
-    String sortProperty = "id";
+    String sortKey = normalizeSortKey(request.getSortBy());
+    String sortProperty = switch (sortKey) {
+      case "min_price" -> "minPrice";
+      case "sold_count" -> "soldCount";
+      case "average_rating" -> "averageRating";
+      case "created_at" -> "createdAt";
+      default -> "id";
+    };
     boolean isAsc = DIRECTION_ASC.equalsIgnoreCase(request.getDirection());
-
-    if (request.getSortBy() != null) {
-      String s = request.getSortBy().trim().toLowerCase();
-      if ("min_price".equals(s)) {
-        sortProperty = "minPrice";
-      } else if ("sold_count".equals(s)) {
-        sortProperty = "soldCount";
-      }
-    }
 
     Sort sort = isAsc
       ? Sort.by(sortProperty).ascending()
@@ -159,8 +161,9 @@ public class ProductServiceImpl implements ProductService {
 
   @Override
   public PageResponse<ProductResponse> search(ProductFilterRequest request) {
-    log.info("(search) keyword: {}, categoryId: {}, page: {}, size: {}",
-      request.getKeyword(), request.getCategoryId(), request.getPage(), request.getSize());
+    log.info("(search) keyword: {}, categoryId: {}, page: {}, size: {}, sortBy: {}, direction: {}",
+      request.getKeyword(), request.getCategoryId(), request.getPage(), request.getSize(),
+      request.getSortBy(), request.getDirection());
 
     int page = (request.getPage() != null && request.getPage() >= 0) ? request.getPage() : 0;
     int size = (request.getSize() != null && request.getSize() > 0)
@@ -170,14 +173,29 @@ public class ProductServiceImpl implements ProductService {
     Pageable pageable = PageRequest.of(page, size);
 
     String kw = StringUtils.hasText(request.getKeyword()) ? request.getKeyword().trim() : null;
+    String sortKey = normalizeSortKey(request.getSortBy());
+    String direction = DIRECTION_ASC.equalsIgnoreCase(request.getDirection()) ? "ASC" : "DESC";
 
-    Page<ProductResponse> productPage = repository.search(kw, request.getCategoryId(), pageable)
+    Page<ProductResponse> productPage = repository.search(kw, request.getCategoryId(), sortKey, direction, pageable)
       .map(ProductResponse::from);
 
     return PageResponse.of(
       productPage.getContent(),
       (int) productPage.getTotalElements()
     );
+  }
+
+  private String normalizeSortKey(String rawSortBy) {
+    if (!StringUtils.hasText(rawSortBy)) {
+      return "id";
+    }
+    return switch (rawSortBy.trim().toLowerCase()) {
+      case "min_price", "minprice" -> "min_price";
+      case "sold_count", "soldcount" -> "sold_count";
+      case "average_rating", "averagerating" -> "average_rating";
+      case "created_at", "createdat" -> "created_at";
+      default -> "id";
+    };
   }
 
   @Override

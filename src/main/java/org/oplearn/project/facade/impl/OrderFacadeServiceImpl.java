@@ -234,9 +234,7 @@ public class OrderFacadeServiceImpl implements OrderFacadeService {
       throw new UserUnauthorizedException();
     }
 
-    AddressResponse addressResponse = addressService.detail(orderResponse.getAddressId());
-    orderResponse.setRecipientName(addressResponse.getRecipientName());
-    orderResponse.setRecipientPhone(addressResponse.getPhoneNumber());
+    enrichRecipientAddress(orderResponse);
     enrichOrderItems(orderResponse.getItems());
 
     return orderResponse;
@@ -255,9 +253,7 @@ public class OrderFacadeServiceImpl implements OrderFacadeService {
       throw new UserUnauthorizedException();
     }
 
-    AddressResponse addressResponse = addressService.detail(orderResponse.getAddressId());
-    orderResponse.setRecipientName(addressResponse.getRecipientName());
-    orderResponse.setRecipientPhone(addressResponse.getPhoneNumber());
+    enrichRecipientAddress(orderResponse);
     enrichOrderItems(orderResponse.getItems());
 
     return orderResponse;
@@ -504,15 +500,35 @@ public class OrderFacadeServiceImpl implements OrderFacadeService {
     }
   }
 
+  private void enrichRecipientAddress(OrderResponse orderResponse) {
+    if (orderResponse == null || orderResponse.getAddressId() == null) {
+      return;
+    }
+    try {
+      AddressResponse addressResponse = addressService.detail(orderResponse.getAddressId());
+      orderResponse.setRecipientName(addressResponse.getRecipientName());
+      orderResponse.setRecipientPhone(addressResponse.getPhoneNumber());
+    } catch (Exception ex) {
+      log.warn("(enrichRecipientAddress) Failed to load addressId {}: {}", orderResponse.getAddressId(), ex.getMessage());
+    }
+  }
+
   private void enrichOrderItems(List<OrderItemResponse> items) {
     if (items == null || items.isEmpty()) {
       return;
     }
     for (OrderItemResponse item : items) {
       if (item.getVariantId() != null) {
-        ProductVariantResponse variant = productVariantService.detail(item.getVariantId());
-        ProductResponse product = productService.detail(variant.getProductId());
-        OrderItemResponse.of(item, variant, product);
+        try {
+          ProductVariantResponse variant = productVariantService.detail(item.getVariantId());
+          ProductResponse product = productService.detail(variant.getProductId());
+          OrderItemResponse.of(item, variant, product);
+        } catch (Exception ex) {
+          log.warn("(enrichOrderItems) Failed to enrich variantId {}: {}", item.getVariantId(), ex.getMessage());
+          if (item.getProductName() == null) {
+            item.setProductName("Sản phẩm ngừng kinh doanh");
+          }
+        }
       }
     }
   }
