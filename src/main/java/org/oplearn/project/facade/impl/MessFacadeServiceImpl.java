@@ -15,6 +15,7 @@ import org.oplearn.project.security.SecurityHelper;
 import org.oplearn.project.service.ConversationService;
 import org.oplearn.project.service.MessService;
 import org.oplearn.project.service.UserService;
+import org.oplearn.project.service.WebPushService;
 import org.oplearn.project.websocket.EchoWebSocketHandler;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +33,7 @@ public class MessFacadeServiceImpl implements MessFacadeService {
   private final ConversationService conversationService;
   private final EchoWebSocketHandler echoWebSocketHandler;
   private final SecurityHelper securityHelper;
+  private final WebPushService webPushService;
 
   @Override
   @Transactional
@@ -70,16 +72,37 @@ public class MessFacadeServiceImpl implements MessFacadeService {
 
     Map<String, Object> messagePayload = Map.of("message", response);
 
+    String chatPreview = (response.getContent() != null && !response.getContent().isBlank())
+        ? response.getContent()
+        : "[Tệp đính kèm]";
+
     if (conversation.getType() == ConversationType.BROADCAST) {
       echoWebSocketHandler.broadcast("RECEIVE_MESSAGE", messagePayload);
     } else {
       if (user.getId().equals(conversation.getUserId())) {
         List<Long> adminIds = userService.findAllAdminIds();
+        String senderName = user.getFullName() != null ? user.getFullName() : user.getUsername();
         for (Long adminId : adminIds) {
           echoWebSocketHandler.sendToUser(adminId, "RECEIVE_MESSAGE", messagePayload);
+          webPushService.sendToUser(
+              adminId,
+              "Tin nhắn mới từ " + senderName,
+              chatPreview,
+              "/admin/chat",
+              "CHAT_MESSAGE",
+              String.valueOf(conversation.getId())
+          );
         }
       } else {
         echoWebSocketHandler.sendToUser(conversation.getUserId(), "RECEIVE_MESSAGE", messagePayload);
+        webPushService.sendToUser(
+            conversation.getUserId(),
+            "Shop đã trả lời tin nhắn của bạn",
+            chatPreview,
+            "/chat",
+            "CHAT_MESSAGE",
+            String.valueOf(conversation.getId())
+        );
       }
     }
 

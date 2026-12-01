@@ -23,6 +23,7 @@
     <springdoc.version>2.3.0</springdoc.version>
     <jjwt.version>0.12.5</jjwt.version>
     <aws.sdk.version>2.25.16</aws.sdk.version>
+    <firebase.admin.version>9.4.3</firebase.admin.version>
   </properties>
 
   <dependencies>
@@ -134,6 +135,11 @@
       <groupId>com.google.http-client</groupId>
       <artifactId>google-http-client-gson</artifactId>
       <version>1.44.1</version>
+    </dependency>
+    <dependency>
+      <groupId>com.google.firebase</groupId>
+      <artifactId>firebase-admin</artifactId>
+      <version>${firebase.admin.version}</version>
     </dependency>
   </dependencies>
 

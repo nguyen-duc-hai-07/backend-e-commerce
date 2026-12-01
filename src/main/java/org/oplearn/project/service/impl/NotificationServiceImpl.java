@@ -12,6 +12,7 @@ import org.oplearn.project.exception.NotificationNotFoundException;
 import org.oplearn.project.repository.NotificationReadRepository;
 import org.oplearn.project.repository.NotificationRepository;
 import org.oplearn.project.service.NotificationService;
+import org.oplearn.project.service.WebPushService;
 import org.oplearn.project.websocket.EchoWebSocketHandler;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -28,6 +29,7 @@ public class NotificationServiceImpl implements NotificationService {
   private final NotificationRepository notificationRepository;
   private final NotificationReadRepository readRepository;
   private final EchoWebSocketHandler echoWebSocketHandler;
+  private final WebPushService webPushService;
 
   @Override
   @Transactional
@@ -138,12 +140,7 @@ public class NotificationServiceImpl implements NotificationService {
       .referenceId(response.getId())
       .build();
 
-    Notification saved = notificationRepository.save(notification);
-
-    NotificationResponse notificationResponse = NotificationResponse.from(saved);
-    Map<String, Object> payload = Map.of("notification", notificationResponse);
-
-    echoWebSocketHandler.sendToUser(recipientId, "RECEIVE_NOTIFICATION", payload);
+    saveAndDispatchToUser(recipientId, notification);
   }
 
   @Override
@@ -167,12 +164,7 @@ public class NotificationServiceImpl implements NotificationService {
         .referenceId(reviewResponse.getId())
         .build();
 
-    Notification saved = notificationRepository.save(notification);
-
-    NotificationResponse notificationResponse = NotificationResponse.from(saved);
-    Map<String, Object> payload = Map.of("notification", notificationResponse);
-
-    echoWebSocketHandler.sendToUser(recipientId, "RECEIVE_NOTIFICATION", payload);
+    saveAndDispatchToUser(recipientId, notification);
   }
 
   @Override
@@ -205,12 +197,7 @@ public class NotificationServiceImpl implements NotificationService {
         .referenceId(response.getId())
         .build();
 
-    Notification saved = notificationRepository.save(notification);
-
-    NotificationResponse notificationResponse = NotificationResponse.from(saved);
-    Map<String, Object> payload = Map.of("notification", notificationResponse);
-
-    echoWebSocketHandler.sendToUser(recipientId, "RECEIVE_NOTIFICATION", payload);
+    saveAndDispatchToUser(recipientId, notification);
   }
 
   @Override
@@ -237,12 +224,7 @@ public class NotificationServiceImpl implements NotificationService {
         .referenceId(response.getId())
         .build();
 
-    Notification saved = notificationRepository.save(notification);
-
-    NotificationResponse notificationResponse = NotificationResponse.from(saved);
-    Map<String, Object> payload = Map.of("notification", notificationResponse);
-
-    echoWebSocketHandler.sendToUser(recipientId, "RECEIVE_NOTIFICATION", payload);
+    saveAndDispatchToUser(recipientId, notification);
   }
 
   @Override
@@ -275,12 +257,7 @@ public class NotificationServiceImpl implements NotificationService {
         .referenceId(response.getId())
         .build();
 
-    Notification saved = notificationRepository.save(notification);
-
-    NotificationResponse notificationResponse = NotificationResponse.from(saved);
-    Map<String, Object> payload = Map.of("notification", notificationResponse);
-
-    echoWebSocketHandler.sendToUser(recipientId, "RECEIVE_NOTIFICATION", payload);
+    saveAndDispatchToUser(recipientId, notification);
   }
 
   @Override
@@ -310,6 +287,7 @@ public class NotificationServiceImpl implements NotificationService {
     Map<String, Object> payload = Map.of("notification", notificationResponse);
 
     echoWebSocketHandler.broadcast("RECEIVE_NOTIFICATION", payload);
+    webPushService.broadcast(notificationResponse);
   }
 
   @Override
@@ -336,11 +314,16 @@ public class NotificationServiceImpl implements NotificationService {
         .referenceId(response.getVoucherId())
         .build();
 
+    saveAndDispatchToUser(recipientId, notification);
+  }
+
+  private void saveAndDispatchToUser(Long recipientId, Notification notification) {
     Notification saved = notificationRepository.save(notification);
 
     NotificationResponse notificationResponse = NotificationResponse.from(saved);
     Map<String, Object> payload = Map.of("notification", notificationResponse);
 
     echoWebSocketHandler.sendToUser(recipientId, "RECEIVE_NOTIFICATION", payload);
+    webPushService.sendToUser(recipientId, notificationResponse);
   }
 }

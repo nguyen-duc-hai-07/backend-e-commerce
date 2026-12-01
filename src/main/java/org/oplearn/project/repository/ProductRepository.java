@@ -60,11 +60,19 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
             OR f_unaccent(lower(p.name)) LIKE '%' || f_unaccent(lower(CAST(:keyword AS text))) || '%'
           )
         ORDER BY
+          CASE WHEN CAST(:sortBy AS text) = 'min_price' AND CAST(:direction AS text) = 'ASC' THEN p.min_price END ASC,
+          CASE WHEN CAST(:sortBy AS text) = 'min_price' AND CAST(:direction AS text) = 'DESC' THEN p.min_price END DESC,
+          CASE WHEN CAST(:sortBy AS text) = 'sold_count' AND CAST(:direction AS text) = 'ASC' THEN p.sold_count END ASC,
+          CASE WHEN CAST(:sortBy AS text) = 'sold_count' AND CAST(:direction AS text) = 'DESC' THEN p.sold_count END DESC,
+          CASE WHEN CAST(:sortBy AS text) = 'average_rating' AND CAST(:direction AS text) = 'ASC' THEN p.average_rating END ASC,
+          CASE WHEN CAST(:sortBy AS text) = 'average_rating' AND CAST(:direction AS text) = 'DESC' THEN p.average_rating END DESC,
           (CAST(:keyword AS text) IS NOT NULL AND f_unaccent(lower(p.name)) = f_unaccent(lower(CAST(:keyword AS text)))) DESC,
           (CAST(:keyword AS text) IS NOT NULL AND f_unaccent(lower(p.name)) LIKE f_unaccent(lower(CAST(:keyword AS text))) || '%') DESC,
           (CAST(:keyword AS text) IS NOT NULL AND f_unaccent(lower(p.name)) LIKE '%' || f_unaccent(lower(CAST(:keyword AS text))) || '%') DESC,
           (CAST(:keyword AS text) IS NOT NULL AND p.search_vec @@ phraseto_tsquery('simple', f_unaccent(CAST(:keyword AS text)))) DESC,
           ts_rank(p.search_vec, websearch_to_tsquery('simple', f_unaccent(COALESCE(CAST(:keyword AS text), '')))) DESC,
+          CASE WHEN CAST(:sortBy AS text) = 'created_at' AND CAST(:direction AS text) = 'ASC' THEN p.created_at END ASC,
+          CASE WHEN CAST(:sortBy AS text) = 'created_at' AND CAST(:direction AS text) = 'DESC' THEN p.created_at END DESC,
           p.id DESC
     """,
     countQuery = """
@@ -72,6 +80,8 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
         FROM products p
         WHERE p.is_deleted = false
           AND (CAST(:categoryId AS bigint) IS NULL OR p.category_id = CAST(:categoryId AS bigint))
+          AND (CAST(:sortBy AS text) IS NULL OR CAST(:sortBy AS text) IS NOT NULL)
+          AND (CAST(:direction AS text) IS NULL OR CAST(:direction AS text) IS NOT NULL)
           AND (
             CAST(:keyword AS text) IS NULL
             OR p.search_vec @@ websearch_to_tsquery('simple', f_unaccent(CAST(:keyword AS text)))
@@ -82,6 +92,8 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
   Page<ProductSearchRow> search(
       @Param("keyword") String keyword,
       @Param("categoryId") Long categoryId,
+      @Param("sortBy") String sortBy,
+      @Param("direction") String direction,
       Pageable pageable);
 
   interface ProductSearchRow {
