@@ -23,7 +23,21 @@
 
   <!-- Add search_vec tsvector column to products and create GIN index -->
   <changeSet id="024-add-product-search-vec" author="ecommerce">
-    <sql>ALTER TABLE products DROP COLUMN IF EXISTS search_vec</sql>
+    <validCheckSum>9:f1963816f6b01b5e700568c9775afe72</validCheckSum>
+    <sql splitStatements="false"><![CDATA[
+      DO $$
+      BEGIN
+        IF EXISTS (
+          SELECT 1
+          FROM information_schema.columns
+          WHERE table_schema = 'public'
+            AND table_name = 'products'
+            AND column_name = 'search_vec'
+        ) THEN
+          ALTER TABLE products DROP COLUMN search_vec;
+        END IF;
+      END $$;
+    ]]></sql>
     <sql>
       ALTER TABLE products ADD COLUMN search_vec tsvector
         GENERATED ALWAYS AS (
